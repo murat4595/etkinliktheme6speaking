@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Theme 6: Life In The City</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f3ff, #e0f2fe);
+        }
+        .font-poppins {
+            font-family: 'Poppins', sans-serif;
+        }
+        .font-playfair {
+            font-family: 'Playfair Display', serif;
+        }
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 14px rgba(0,0,0,0.15);
+        }
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .btn-primary {
+             background: linear-gradient(to right, #3b82f6, #14b8a6);
+             color: white;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(to right, #2563eb, #0d9488);
+        }
+        #mic-btn.listening {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+            background: linear-gradient(to right, #60a5fa, #2dd4bf);
+        }
+        .feedback-correct {
+            animation: feedback-pop 0.5s ease;
+            color: #16a34a;
+        }
+        .feedback-incorrect {
+            animation: feedback-shake 0.5s ease;
+            color: #dc2626;
+        }
+        @keyframes feedback-pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes feedback-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .blurred-answer {
+            filter: blur(5px);
+            cursor: pointer;
+            transition: filter 0.3s ease;
+        }
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .question-card {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            background: linear-gradient(135deg, #fb923c, #f97316);
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease-in-out;
+            border: none;
+        }
+        .question-card:hover:not(:disabled) {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.15);
+        }
+        .question-card.answered {
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            cursor: default;
+        }
+         .question-card.answered:hover {
+            transform: none;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        #feedback-table {
+            width: 100%;
+            margin-top: 1rem;
+            border-collapse: collapse;
+        }
+        #feedback-table th, #feedback-table td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        #feedback-table th {
+            font-weight: 600;
+            color: #334155;
+        }
+         #feedback-table td {
+            font-weight: 500;
+            color: #64748b;
+        }
+         #feedback-table tr:last-child th, #feedback-table tr:last-child td {
+            border-bottom: none;
+        }
+        #feedback-table .total-score {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        #next-btn del {
+            color: #ef4444; /* red-500 */
+            text-decoration: line-through;
+        }
+        #next-btn ins {
+            color: #22c55e; /* green-500 */
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="game-container" class="w-full max-w-3xl mx-auto">
+        <div class="card p-6 sm:p-10 text-center relative overflow-hidden">
+            
+            <div id="start-screen">
+                <h1 class="text-5xl sm:text-6xl font-poppins font-bold text-slate-800 mb-4">Theme 6: Life In The City</h1>
+                <p class="text-slate-600 text-lg mb-6">Learn about festivals, food, and culture from around the world.</p>
+                <div class="mb-8">
+                    <input type="text" id="player-name" placeholder="Enter your name" class="w-full max-w-sm mx-auto p-3 border-2 border-gray-300 rounded-lg text-center text-lg focus:border-blue-500 focus:ring-blue-500 transition">
+                </div>
+                <button id="start-btn" class="btn btn-primary font-bold py-4 px-10 rounded-full text-xl shadow-lg">
+                    Start Learning
+                </button>
+            </div>
+
+            <div id="level-selection-screen" class="hidden text-center"></div>
+            <div id="question-selection-screen" class="hidden text-center"></div>
+
+            <div id="game-screen" class="hidden">
+                 <div class="absolute top-4 right-4 flex items-center space-x-2">
+                 </div>
+
+                <div id="character-info" class="mb-6 pt-16">
+                    <div id="avatar" class="h-24 flex justify-center items-center mb-4"></div>
+                    <p id="question-text" class="text-xl sm:text-2xl text-slate-700 font-semibold"></p>
+                </div>
+
+                <div id="sentence-area" class="bg-gray-100 p-6 rounded-xl mb-6 min-h-[120px] flex flex-col justify-center">
+                    <p class="text-gray-500 text-sm mb-2">An answer is:</p>
+                    <p id="answer-text" class="text-2xl sm:text-3xl font-semibold text-slate-800">...</p>
+                </div>
+                
+                <p id="chapter-text" class="text-slate-600 font-semibold mb-2"></p>
+                <div id="progress-bar-container" class="w-full bg-gray-200 rounded-full h-4 mb-6">
+                    <div id="progress-bar-fill" class="h-4 rounded-full"></div>
+                </div>
+
+                <div id="controls" class="flex justify-center items-center space-x-4 mb-6">
+                    <button id="listen-btn" title="Listen to the answer" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-full p-4 shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217zM14.657 2.929a1 1 0 011.414 0A9.972 9.972 0 0119 10a9.972 9.972 0 01-2.929 7.071 1 1 0 01-1.414-1.414A7.971 7.971 0 0017 10c0-2.21-.894-4.208-2.343-5.657a1 1 0 010-1.414zm-2.829 2.828a1 1 0 011.415 0A5.983 5.983 0 0115 10a5.984 5.984 0 01-1.757 4.243 1 1 0 01-1.415-1.415A3.984 3.984 0 0013 10a3.983 3.983 0 00-1.172-2.828 1 1 0 010-1.415z" clip-rule="evenodd" /></svg>
+                    </button>
+                    <button id="mic-btn" title="Speak the answer" class="btn bg-red-600 hover:bg-red-700 text-white rounded-full p-6 shadow-lg">
+                        
+                    </button>
+                    <button id="hint-btn" class="btn bg-yellow-400 hover:bg-yellow-500 text-yellow-800 rounded-full h-14 w-14 flex items-center justify-center font-bold text-2xl">H</button>
+                </div>
+
+                <div id="feedback-area" class="p-4 min-h-[10rem]">
+                    <p id="feedback-text" class="text-xl font-medium flex items-center justify-center"></p>
+                    <p id="transcript-text" class="text-slate-500 mt-1"></p>
+                </div>
+
+                <div id="navigation-area" class="mt-4">
+                    <button id="next-btn" class="btn bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-8 rounded-full text-lg shadow-lg hidden">
+                        Back to Questions
+                    </button>
+                </div>
+            </div>
+            
+            <div id="end-screen" class="hidden">
+                <div class="border-4 border-yellow-500 p-8 rounded-lg bg-yellow-50">
+                     <h2 class="text-3xl font-playfair font-bold text-slate-800 mb-2">Congratulations!</h2>
+                     <p class="text-lg text-slate-600 mb-6">This certificate is awarded to</p>
+                     <p id="cert-player-name" class="text-4xl font-playfair font-bold text-teal-600 mb-8"></p>
+                     <p class="text-lg text-slate-600 mb-4">for successfully completing the Theme 6: Life in the City challenge!</p>
+                     <p class="text-5xl font-bold text-teal-600 mb-6">🎉</p>
+                </div>
+                 <button id="play-again-btn" class="btn btn-primary font-bold py-4 px-10 rounded-full text-xl shadow-lg mt-8">
+                    Practice Again
+                </button>
+            </div>
+
+            <footer class="text-xs text-slate-500 mt-4 pt-4 border-t border-gray-200">
+                If it doesn't work, allow microphone access and try another browser (Chrome, Edge).
+            </footer>
+        </div>
+    </div>
+    
+    <script>
+        // --- API KEY ---
+        // This key is for demonstration purposes. Replace with your own key in a production environment.
+        const apiKey = "AIzaSyA4riBzdkAMPVER8918FQpTZ5DX2AL857A";
+
+        // --- DATA ---
+        const topicsData = {
+            "Festivals & Food Culture": {
+                description: "Practice conversations about local and international festivals and food.",
+                icon: "🍲",
+                levels: [
+                    { 
+                        name: "Easy", 
+                        avatar: "🍊",
+                        qa: [
+                            { q: "Is this a local or an international festival?", a: ["This is a local festival in Türkiye."], answered: false, title: "Festival Type", icon: "images/tr.png", audioSrc: "audio/1.mp3" },
+                            { q: "What festival is this?", a: ["It is the Orange Festival."], answered: false, title: "Festival Name", icon: "🎉", audioSrc: "audio/2.mp3" },
+                            { q: "What do you cook in the orange festival?", a: ["We cook orange jam in the orange festival."], answered: false, title: "Cooking at Festival", icon: "images/jam.png", audioSrc: "audio/3.mp3" },
+                            { q: "What are you cooking now?", a: ["We are cooking an orange cake now."], answered: false, title: "Current Action", icon: "🍰", audioSrc: "audio/4.mp3" },
+                            { q: "Is the food spicy or sweet?", a: ["The food is sweet."], answered: false, title: "Food Taste", icon: "🍬", audioSrc: "audio/5.mp3" },
+                            { q: "Do you like street food fairs?", a: ["Yes, I like street food fairs because they have international dishes."], answered: false, title: "Food Fairs", icon: "images/fair.png", audioSrc: "audio/6.mp3" }
+                        ]
+                    },
+                    { 
+                        name: "Medium", 
+                        avatar: "🍳",
+                        qa: [
+                            { q: "Where is the Omelette Festival?", a: ["It is in France."], answered: false, title: "Festival Location", icon: "images/france.png", audioSrc: "audio/7.mp3" },
+                            { q: "What do they cook at the Omelette Festival?", a: ["They cook omelette in a very big pan."], answered: false, title: "Main Dish", icon: "🍳", audioSrc: "audio/8.mp3" },
+                            { q: "What are the ingredients for the giant omelette?", a: ["The ingredients are eggs, milk, cheese, green peppers and mushrooms."], answered: false, title: "Ingredients", icon: "🥚", audioSrc: "audio/9.mp3" },
+                            { q: "How do they cook it?", a: ["They put some milk, some eggs, and some mushrooms in a pan, they stir it and cook it."], answered: false, title: "Cooking Method", icon: "🔥", audioSrc: "audio/10.mp3" },
+                            { q: "What is a traditional dish from your country?", a: ["A traditional dish from my country is kebab."], answered: false, title: "Traditional Dish", icon: "images/kebab.png", audioSrc: "audio/11.mp3" },
+                            { q: "Do you prefer savoury or sweet food?", a: ["I prefer savoury food like pizza and pasta."], answered: false, title: "Food Preference", icon: "🍕", audioSrc: "audio/12.mp3" }
+                        ]
+                    },
+                    { 
+                        name: "Hard", 
+                        avatar: "🌶️",
+                        qa: [
+                            { q: "How do they usually serve the omelette? How are you serving it now?", a: ["They usually serve it with salad and bread, but we are serving it with green pepper now."], answered: false, title: "Serving Style", icon: "🥗", audioSrc: "audio/13.mp3" },
+                            { q: "Describe an international food you have tried. Was it spicy, sour, or sweet?", a: ["I have tried Indian curry. It was very spicy and savoury."], answered: false, title: "International Cuisine", icon: "images/curry.png", audioSrc: "audio/14.mp3" },
+                            { q: "What would you say if you ate something delicious?", a: ["I would say, 'This tastes amazing! What a delicious meal!'"], answered: false, title: "Giving Compliments", icon: "😋", audioSrc: "audio/15.mp3" },
+                            { q: "What do you say when you are full but the food is too good?", a: ["I'm full but I can’t stop eating!"], answered: false, title: "Feeling Full", icon: "😊", audioSrc: "audio/16.mp3" },
+                            { q: "What can you say to someone who is a good cook?", a: ["You are good at cooking!"], answered: false, title: "Praising a Cook", icon: "images/chef.png", audioSrc: "audio/17.mp3" },
+                            { q: "Compare a local food festival with an international food fair.", a: ["A local festival has traditional food from one region, while an international fair has dishes like tacos, noodles, and falafel from many countries."], answered: false, title: "Festival Comparison", icon: "🌍", audioSrc: "audio/18.mp3" }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // --- ICONS ---
+        const micIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" viewBox="0 0 20 20" fill="currentColor"><path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" /><path d="M5.5 11.5A2.5 2.5 0 008 14v1a1 1 0 001 1h2a1 1 0 001-1v-1a2.5 2.5 0 002.5-2.5V9a.5.5 0 00-1 0v2.5a1.5 1.5 0 01-3 0V9a.5.5 0 00-1 0v2.5a1.5 1.5 0 01-3 0V9a.5.5 0 00-1 0v2.5z" /></svg>`;
+        const stopIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" viewBox="0 0 20 20" fill="currentColor"><rect x="7" y="7" width="6" height="6" rx="1"></rect></svg>`;
+
+        // --- SPEECH APIs ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+
+        // --- STATE ---
+        let playerName = '';
+        let currentTopicKey, currentLevelIndex, currentQuestionIndex;
+        let qaPairs = [];
+        let audioReady = false;
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const topicSelectionScreen = document.getElementById('topic-selection-screen');
+        const levelSelectionScreen = document.getElementById('level-selection-screen');
+        const questionSelectionScreen = document.getElementById('question-selection-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const playerNameInput = document.getElementById('player-name');
+        const avatarEl = document.getElementById('avatar');
+        const questionTextEl = document.getElementById('question-text');
+        const answerTextEl = document.getElementById('answer-text');
+        const listenBtn = document.getElementById('listen-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const feedbackAreaEl = document.getElementById('feedback-area');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const transcriptTextEl = document.getElementById('transcript-text');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const settingsBtn = document.getElementById('settings-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const chapterTextEl = document.getElementById('chapter-text');
+        const certPlayerNameEl = document.getElementById('cert-player-name');
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        
+        // --- SOUND EFFECTS ---
+        let clickSynth, correctSynth, incorrectSynth, winSynth;
+
+        function setupSounds() {
+            clickSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.2 } }).toDestination();
+            correctSynth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0.2, release: 0.2 } }).toDestination();
+            incorrectSynth = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.3 } }).toDestination();
+            winSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.05, decay: 0.5, sustain: 0.3, release: 1 } }).toDestination();
+        }
+        
+        function playClickSound() { if (audioReady) clickSynth.triggerAttackRelease('C5', '8n', Tone.now()); }
+        function playCorrectSound() { if (audioReady) correctSynth.triggerAttackRelease('G5', '8n', Tone.now()); }
+        function playIncorrectSound() { if (audioReady) incorrectSynth.triggerAttackRelease('C3', '8n'); }
+        function playWinSound() {
+            if (audioReady) {
+                const now = Tone.now();
+                winSynth.triggerAttackRelease("C4", "8n", now);
+                winSynth.triggerAttackRelease("E4", "8n", now + 0.2);
+                winSynth.triggerAttackRelease("G4", "8n", now + 0.4);
+                winSynth.triggerAttackRelease("C5", "4n", now + 0.6);
+            }
+        }
+
+        async function startAudioContext() {
+            if (!audioReady) {
+                await Tone.start();
+                setupSounds();
+                audioReady = true;
+                console.log('Audio context started');
+            }
+        }
+        
+        async function evaluateAnswerWithCriteria(question, answer) {
+            const prompt = `You are a concise English teacher.
+            Question: "${question}"
+            Student's Answer: "${answer}"
+            Task:
+            1. Provide a one-sentence feedback. If there are grammar errors, correct them using <del> for old words and <ins> for new words. Example: "I <del>goed</del> <ins>went</ins> to school." If correct, say "Great job!".
+            2. On a new line, give a numerical score from 0 to 100 for overall quality.
+            
+            Format your entire response as: FEEDBACK_SENTENCE|SCORE
+            Example: I <del>live</del> <ins>am living</ins> in a small flat.|65
+            Example: Great job!|95
+            
+            Respond ONLY in the specified format.`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+                const result = await response.json();
+                let responseText = result.candidates[0].content.parts[0].text.trim();
+                
+                const parts = responseText.split('|');
+                if (parts.length === 2) {
+                    const feedback = parts[0].trim();
+                    const score = parseInt(parts[1].trim(), 10);
+                    return {
+                        final_score: isNaN(score) ? 0 : score,
+                        feedback_sentence: feedback
+                    };
+                } else {
+                     // Fallback for unexpected format
+                    console.error("Unexpected API response format:", responseText);
+                    return {
+                        final_score: 50, // Give a neutral score to avoid blocking
+                        feedback_sentence: "Evaluation error. Please proceed."
+                    };
+                }
+
+            } catch (error) {
+                console.error("Error calling Gemini API for evaluation:", error);
+                feedbackTextEl.textContent = "Sorry, there was an error with the evaluation. Please try again.";
+                micBtn.disabled = false;
+                hintBtn.disabled = false;
+                listenBtn.disabled = false;
+                return null;
+            }
+        }
+
+        function initializeSpeechRecognition() {
+            if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+                feedbackTextEl.textContent = "Sorry, your browser doesn't support Speech Recognition.";
+                startBtn.disabled = true;
+                return;
+            }
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            // Set to false. This is the key change to prevent auto-stop and restart loops.
+            recognition.continuous = false; 
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            micBtn.innerHTML = micIconSVG;
+
+            recognition.onstart = () => {
+                micBtn.innerHTML = stopIconSVG;
+                micBtn.classList.add('listening');
+                micBtn.title = "Listening...";
+                feedbackTextEl.textContent = 'Listening... Speak now.';
+                transcriptTextEl.textContent = '';
+                feedbackAreaEl.querySelector('#feedback-table')?.remove();
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                transcriptTextEl.textContent = `You said: "${transcript}"`;
+                checkAnswer(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                let errorMessage = `Error: ${event.error}. Please try again.`;
+                if (event.error === 'not-allowed') {
+                    errorMessage = 'Microphone access denied. Please allow microphone access in your browser settings and try again.';
+                } else if (event.error === 'no-speech') {
+                    errorMessage = 'No speech detected. Please try again.';
+                }
+                feedbackTextEl.textContent = errorMessage;
+                feedbackTextEl.className = 'text-xl font-medium flex items-center justify-center feedback-incorrect';
+            };
+
+            recognition.onend = () => {
+                // This will now only fire when recognition is truly over.
+                micBtn.innerHTML = micIconSVG;
+                micBtn.classList.remove('listening');
+                micBtn.title = "Speak the answer";
+            };
+        }
+
+        function showLevelSelection(topicKey) {
+            currentTopicKey = topicKey;
+
+            startScreen.classList.add('hidden');
+            questionSelectionScreen.classList.add('hidden');
+            levelSelectionScreen.classList.remove('hidden');
+
+            levelSelectionScreen.innerHTML = `<h2 class="text-3xl font-poppins font-bold text-slate-800 mb-2">Hello, ${playerName} 😊</h2><p class="text-slate-600 mb-8">Let's practice talking about "${topicKey}"</p><h3 class="text-2xl text-slate-700 mb-6">Choose a Level</h3>`;
+            const levelGrid = document.createElement('div');
+            levelGrid.className = 'grid grid-cols-1 md:grid-cols-3 gap-4';
+
+            const levels = topicsData[topicKey].levels;
+            levels.forEach((level, index) => {
+                const button = document.createElement('button');
+                button.className = 'btn bg-white hover:bg-[#FFF1F2] text-[#BE185D] font-bold py-6 px-4 rounded-2xl text-lg shadow-md border-2 border-[#FECDD3]';
+                button.innerHTML = `<span class="text-4xl mb-2 block">${level.avatar}</span>${level.name}`;
+                button.onclick = () => showQuestionSelection(topicKey, index);
+                levelGrid.appendChild(button);
+            });
+            
+            levelSelectionScreen.appendChild(levelGrid);
+        }
+
+        function showQuestionSelection(topicKey, levelIndex) {
+            playClickSound();
+            currentLevelIndex = levelIndex;
+
+            levelSelectionScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            questionSelectionScreen.classList.remove('hidden');
+
+            const level = topicsData[topicKey].levels[levelIndex];
+            
+            const allAnswered = level.qa.every(q => q.answered);
+            if (allAnswered) {
+                endGame();
+                return;
+            }
+
+            questionSelectionScreen.innerHTML = `<h2 class="text-3xl font-poppins font-bold text-slate-800 mb-8">${level.name} Level</h2><h3 class="text-2xl text-slate-700 mb-6">Choose a Question</h3>`;
+            const questionGrid = document.createElement('div');
+            questionGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+
+            level.qa.forEach((question, index) => {
+                const card = document.createElement('button');
+                card.className = `question-card ${question.answered ? 'answered' : ''}`;
+                card.disabled = question.answered;
+
+                // Check if the icon is an image path or a text/emoji
+                let iconHTML;
+                if (question.icon.endsWith('.png') || question.icon.endsWith('.jpg') || question.icon.endsWith('.svg')) {
+                    // It's an image path, so create an <img> tag
+                    iconHTML = `<img src="${question.icon}" alt="${question.title} icon" class="w-12 h-12 mx-auto">`;
+                } else {
+                    // It's an emoji or text, so display it directly
+                    iconHTML = `<div class="text-4xl">${question.icon}</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="mb-3 h-12 flex items-center justify-center">${iconHTML}</div>
+                    <div class="font-bold text-lg mb-1">${question.title}</div>
+                    <p class="text-sm opacity-90">${question.q}</p>
+                `;
+                card.onclick = () => startGame(topicKey, levelIndex, index);
+                questionGrid.appendChild(card);
+            });
+
+            const backButton = document.createElement('button');
+            backButton.className = 'btn bg-gray-200 hover:bg-gray-300 text-slate-700 font-bold py-2 px-4 rounded-lg mt-8';
+            backButton.textContent = 'Back to Levels';
+            backButton.onclick = () => {
+                questionSelectionScreen.classList.add('hidden');
+                showLevelSelection(topicKey);
+            };
+
+            questionSelectionScreen.appendChild(questionGrid);
+            questionSelectionScreen.appendChild(document.createElement('br'));
+            questionSelectionScreen.appendChild(backButton);
+        }
+
+        async function startGame(topicKey, levelIndex, questionIndex) {
+            await startAudioContext();
+            playClickSound();
+            currentQuestionIndex = questionIndex;
+            
+            questionSelectionScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            const levelData = topicsData[topicKey].levels[levelIndex];
+            const questionData = levelData.qa[questionIndex];
+            qaPairs = levelData.qa; // for progress bar
+            
+            avatarEl.innerHTML = '';
+            const avatarSpan = document.createElement('span');
+            avatarSpan.textContent = levelData.avatar;
+            avatarSpan.className = 'text-6xl';
+            avatarEl.appendChild(avatarSpan);
+            chapterTextEl.textContent = `${topicKey}: ${levelData.name}`;
+            
+            loadQA();
+        }
+        
+        function updateProgressBar() {
+            const answeredCount = qaPairs.filter(q => q.answered).length;
+            const totalQuestions = qaPairs.length;
+            const progress = totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
+            progressBarFill.style.width = `${progress}%`;
+        }
+
+        function loadQA() {
+            feedbackTextEl.textContent = 'Press the microphone to speak.';
+            transcriptTextEl.textContent = '';
+            feedbackAreaEl.querySelector('#feedback-table')?.remove();
+            nextBtn.innerHTML = 'Back to Questions'; // Reset button text
+            nextBtn.classList.add('hidden');
+            micBtn.disabled = false;
+            hintBtn.disabled = false;
+            listenBtn.disabled = false;
+            answerTextEl.textContent = '...';
+            answerTextEl.classList.add('blurred-answer');
+            updateProgressBar();
+
+            const currentQA = topicsData[currentTopicKey].levels[currentLevelIndex].qa[currentQuestionIndex];
+            questionTextEl.innerHTML = `<strong>Question:</strong> "${currentQA.q}"`;
+        }
+
+        async function checkAnswer(transcript) {
+            micBtn.disabled = true;
+            hintBtn.disabled = true;
+            listenBtn.disabled = true;
+            
+            feedbackTextEl.innerHTML = `<svg class="animate-spin h-6 w-6 mr-3 text-pink-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Evaluating your answer...`;
+
+            const question = topicsData[currentTopicKey].levels[currentLevelIndex].qa[currentQuestionIndex].q;
+            const scores = await evaluateAnswerWithCriteria(question, transcript);
+            
+            if (!scores) return;
+
+            feedbackAreaEl.querySelector('#feedback-table')?.remove();
+
+            if (scores.final_score >= 50) {
+                playCorrectSound();
+                topicsData[currentTopicKey].levels[currentLevelIndex].qa[currentQuestionIndex].answered = true;
+                feedbackTextEl.textContent = `Great job! Your score: ${scores.final_score}/100`;
+                feedbackTextEl.className = 'text-xl font-medium flex items-center justify-center feedback-correct mb-2';
+                nextBtn.innerHTML = scores.feedback_sentence;
+                nextBtn.classList.remove('hidden');
+                answerTextEl.textContent = transcript;
+                answerTextEl.classList.remove('blurred-answer');
+                updateProgressBar();
+            } else {
+                playIncorrectSound();
+                feedbackTextEl.textContent = `Good try! Score: ${scores.final_score}/100. Try again or move on.`;
+                feedbackTextEl.className = 'text-xl font-medium flex items-center justify-center feedback-incorrect mb-2';
+                micBtn.disabled = false;
+                hintBtn.disabled = false;
+                listenBtn.disabled = false;
+                nextBtn.innerHTML = scores.feedback_sentence;
+                nextBtn.classList.remove('hidden'); // Allow moving on
+            }
+        }
+        
+        function handleNext() {
+            showQuestionSelection(currentTopicKey, currentLevelIndex);
+        }
+
+        function handleHint() {
+            playClickSound();
+            answerTextEl.textContent = topicsData[currentTopicKey].levels[currentLevelIndex].qa[currentQuestionIndex].a[0];
+            answerTextEl.classList.remove('blurred-answer');
+            hintBtn.disabled = true;
+        }
+        
+        function handleListen() {
+            playClickSound();
+            const audioSrc = topicsData[currentTopicKey].levels[currentLevelIndex].qa[currentQuestionIndex].audioSrc;
+            const audio = new Audio(audioSrc);
+            audio.play();
+        }
+        
+        function endGame() {
+            playWinSound();
+            gameScreen.classList.add('hidden');
+            questionSelectionScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            certPlayerNameEl.textContent = playerName;
+            
+            progressBarFill.style.width = '100%';
+
+            launchConfetti();
+        }
+        
+        function closeModal(modalId) {
+            playClickSound();
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // --- Confetti ---
+        const ctx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        const colors = ['#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308'];
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiParticles = [];
+            for (let i = 0; i < 150; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -Math.random() * confettiCanvas.height,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.2
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let stillActive = false;
+            confettiParticles.forEach(p => {
+                p.y += p.speed;
+                p.x += Math.sin(p.angle);
+                p.angle += p.spin;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                if (p.y < confettiCanvas.height) {
+                    stillActive = true;
+                }
+            });
+            if (stillActive) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                 ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', initializeSpeechRecognition);
+        startBtn.addEventListener('click', () => {
+            playerName = playerNameInput.value.trim();
+            if (playerName === '') {
+                playerNameInput.classList.add('border-red-500');
+                playerNameInput.placeholder = "Please enter your name first!";
+                return;
+            }
+            playerNameInput.classList.remove('border-red-500');
+            showLevelSelection("Festivals & Food Culture");
+        });
+        playAgainBtn.addEventListener('click', () => {
+            playClickSound();
+            // Reset answered status for all questions
+            Object.values(topicsData).forEach(topic => {
+                topic.levels.forEach(level => {
+                    level.qa.forEach(q => q.answered = false);
+                });
+            });
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+        nextBtn.addEventListener('click', handleNext);
+        hintBtn.addEventListener('click', handleHint);
+        listenBtn.addEventListener('click', handleListen);
+        micBtn.addEventListener('click', () => {
+            playClickSound();
+            if (!recognition) return;
+            // Simple start, no toggles needed.
+            if (!micBtn.classList.contains('listening')) {
+                 recognition.start();
+            }
+        });
+
+    </script>
+    <script src="SCORM_API_wrapper.js"></script>
+    <script>
+        // SCORM Entegrasyon Betikleri
+        pipwerks.SCORM.version = "1.2"; // Kullanılacak SCORM versiyonunu belirtir.
+        let scormInitialized = false;
+
+        // SCORM iletişimini başlatan fonksiyon.
+        function initializeSCORM() {
+            if (scormInitialized) {
+                console.log("SCORM zaten başlatıldı.");
+                return true;
+            }
+            try {
+                var initSuccess = pipwerks.SCORM.init();
+                console.log("SCORM başlatma başarılı: ", initSuccess);
+                if (initSuccess) {
+                    scormInitialized = true;
+                    // Oturum başladığında ders durumunu "incomplete" (tamamlanmadı) olarak ayarla.
+                    pipwerks.SCORM.set("cmi.core.lesson_status", "incomplete");
+                    pipwerks.SCORM.save(); // Değişiklikleri kaydet.
+                    console.log("SCORM başarıyla başlatıldı.");
+                } else {
+                    console.error("SCORM başlatılamadı.");
+                }
+                return initSuccess;
+            } catch (error) {
+                console.error("SCORM başlatma hatası: ", error);
+                return false;
+            }
+        }
+
+        // Eğitimin tamamlandığı sinyalini LMS'e gönderen fonksiyon.
+        function completeSignalToLMS() {
+            if (!scormInitialized) {
+                initializeSCORM(); // Başlatılmadıysa önce başlat.
+            }
+            if (scormInitialized) {
+                try {
+                    // Ders durumunu "completed" (tamamlandı) olarak ayarla.
+                    var setStatusSuccess = pipwerks.SCORM.set("cmi.core.lesson_status", "completed");
+                    if (setStatusSuccess) {
+                        console.log("SCORM ders durumu 'completed' olarak ayarlandı.");
+                        var saveSuccess = pipwerks.SCORM.save(); // Değişiklikleri kaydet.
+                        if (saveSuccess) {
+                            console.log("SCORM verileri başarıyla kaydedildi.");
+                        } else {
+                            console.error("SCORM verileri kaydedilemedi.");
+                        }
+                    } else {
+                        console.error("SCORM ders durumu ayarlanamadı.");
+                    }
+                } catch (error) {
+                    console.error("SCORM tamamlama hatası: ", error);
+                }
+            } else {
+                console.error("SCORM başlatılmadığı için tamamlama durumu ayarlanamıyor.");
+            }
+        }
+
+        // Pencere kapatılmadan önce SCORM oturumunu sonlandır.
+        window.addEventListener("beforeunload", function () {
+            console.log("SCORM oturumu kapatılıyor...");
+            if (scormInitialized) {
+                pipwerks.SCORM.quit();
+            }
+        });
+
+        // Mobil tarayıcılar için ek güvenlik önlemi.
+        window.addEventListener("unload", function () {
+             if (scormInitialized) {
+               pipwerks.SCORM.quit();
+           }
+        });
+        
+        // Sayfa yüklendiğinde SCORM'u otomatik olarak başlat.
+        document.addEventListener("DOMContentLoaded", function() {
+            console.log("DOM yüklendi, SCORM başlatılıyor...");
+            if(initializeSCORM()) {
+                completeSignalToLMS();
+            }
+        });
+    </script>
+</body>
+</html>
+
